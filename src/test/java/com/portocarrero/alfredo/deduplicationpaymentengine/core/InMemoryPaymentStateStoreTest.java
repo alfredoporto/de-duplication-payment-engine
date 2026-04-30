@@ -119,6 +119,19 @@ class InMemoryPaymentStateStoreTest {
       assertThat(responses).filteredOn(DeduplicationDecision.BLOCKED_DUPLICATE::equals).hasSize(workers - 1);
    }
 
+   @Test
+   void recentAttemptsAreReturnedNewestFirstWithoutSorting() {
+      stateStore.evaluate(request("req-1", "order-1", PaymentStatus.SUCCEEDED), PaymentStatus.SUCCEEDED, BASE_TIME);
+      stateStore.evaluate(
+            request("req-2", "order-2", PaymentStatus.SUCCEEDED),
+            PaymentStatus.SUCCEEDED,
+            BASE_TIME.plusSeconds(1));
+
+      assertThat(stateStore.recentAttempts())
+            .extracting("requestId")
+            .containsExactly("req-2", "req-1");
+   }
+
    private PaymentRequest request(String requestId, String orderId, PaymentStatus status) {
       return new PaymentRequest(
             requestId,

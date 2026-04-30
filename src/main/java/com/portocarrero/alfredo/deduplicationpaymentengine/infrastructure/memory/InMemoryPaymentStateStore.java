@@ -16,7 +16,6 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -90,9 +89,7 @@ public class InMemoryPaymentStateStore implements PaymentStateStore {
 
    @Override
    public List<PaymentAttempt> recentAttempts() {
-      return attempts.stream()
-            .sorted(Comparator.comparing(PaymentAttempt::attemptedAt).reversed())
-            .toList();
+      return attempts.stream().toList();
    }
 
    @Override
