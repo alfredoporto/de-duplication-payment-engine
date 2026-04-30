@@ -43,6 +43,46 @@ class PaymentControllerTest {
    }
 
    @Test
+   void rejectsInvalidCurrencyCode() throws Exception {
+      mockMvc.perform(post("/api/payments/evaluate")
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content("""
+                        {
+                          "requestId": "bad-currency",
+                          "customerId": "customer-1",
+                          "orderId": "order-1",
+                          "amount": 10.00,
+                          "currency": "thb",
+                          "merchantId": "merchant-1",
+                          "paymentMethod": "CREDIT_CARD",
+                          "timestamp": "2026-04-30T10:00:00Z"
+                        }
+                        """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Validation failed"));
+   }
+
+   @Test
+   void rejectsExcessiveAmountScale() throws Exception {
+      mockMvc.perform(post("/api/payments/evaluate")
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content("""
+                        {
+                          "requestId": "bad-scale",
+                          "customerId": "customer-1",
+                          "orderId": "order-1",
+                          "amount": 10.001,
+                          "currency": "THB",
+                          "merchantId": "merchant-1",
+                          "paymentMethod": "CREDIT_CARD",
+                          "timestamp": "2026-04-30T10:00:00Z"
+                        }
+                        """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Validation failed"));
+   }
+
+   @Test
    void evaluatesJsonBatch() throws Exception {
       mockMvc.perform(post("/api/payments/batch")
                   .contentType(MediaType.APPLICATION_JSON)
