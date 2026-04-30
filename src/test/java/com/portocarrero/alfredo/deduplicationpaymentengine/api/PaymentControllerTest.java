@@ -130,12 +130,29 @@ class PaymentControllerTest {
                   csv-1,customer-csv,order-csv,45.50,THB,merchant-1,E_WALLET,2026-04-30T10:00:00Z,SUCCEEDED
                   csv-2,customer-csv,order-csv,45.50,THB,merchant-1,E_WALLET,2026-04-30T10:00:04Z,SUCCEEDED
                   bad-row,customer-csv,order-csv,,THB,merchant-1,E_WALLET,2026-04-30T10:00:04Z,SUCCEEDED
+                  bad-scale,customer-csv,order-csv-scale,45.501,THB,merchant-1,E_WALLET,2026-04-30T10:00:04Z,SUCCEEDED
                   """.getBytes());
 
       mockMvc.perform(multipart("/api/payments/import").file(file))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.allowed").value(1))
             .andExpect(jsonPath("$.blocked").value(1))
+            .andExpect(jsonPath("$.errors", hasSize(2)));
+   }
+
+   @Test
+   void importsMultipartCsvWithLineLengthErrorAsRowError() throws Exception {
+      var file = new MockMultipartFile(
+            "file",
+            "payments.csv",
+            "text/csv",
+            ("""
+                  request_id,customer_id,order_id,amount,currency,merchant_id,payment_method,timestamp,processor_status
+                  """ + "x".repeat(2_050)).getBytes());
+
+      mockMvc.perform(multipart("/api/payments/import").file(file))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.total").value(0))
             .andExpect(jsonPath("$.errors", hasSize(1)));
    }
 }

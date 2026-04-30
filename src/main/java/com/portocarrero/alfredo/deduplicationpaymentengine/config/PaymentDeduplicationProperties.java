@@ -10,6 +10,7 @@ public record PaymentDeduplicationProperties(
       Duration recordTtl,
       Duration cleanupInterval,
       int maxAttemptHistory,
+      CsvImport csvImport,
       Processor processor
 ) {
    public PaymentDeduplicationProperties {
@@ -25,8 +26,25 @@ public record PaymentDeduplicationProperties(
       if (maxAttemptHistory <= 0) {
          maxAttemptHistory = 10_000;
       }
+      if (csvImport == null) {
+         csvImport = new CsvImport(1_000, 16, 2_048);
+      }
       if (processor == null) {
          processor = new Processor(Duration.ofSeconds(2), 20, Duration.ofSeconds(30));
+      }
+   }
+
+   public record CsvImport(int maxRows, int maxColumns, int maxLineLength) {
+      public CsvImport {
+         if (maxRows <= 0) {
+            maxRows = 1_000;
+         }
+         if (maxColumns <= 0) {
+            maxColumns = 16;
+         }
+         if (maxLineLength <= 0) {
+            maxLineLength = 2_048;
+         }
       }
    }
 
