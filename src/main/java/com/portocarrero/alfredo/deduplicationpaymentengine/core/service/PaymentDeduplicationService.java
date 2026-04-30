@@ -31,8 +31,12 @@ public class PaymentDeduplicationService {
    }
 
    public PaymentDecisionResponse evaluate(PaymentRequest request) {
+      var reservation = stateStore.reserve(request, clock.instant());
+      if (!reservation.shouldProcess()) {
+         return reservation.response();
+      }
       var status = processorClient.process(request);
-      return stateStore.evaluate(request, status, clock.instant());
+      return stateStore.complete(reservation, status, clock.instant());
    }
 
    public BatchPaymentResponse evaluateBatch(List<PaymentRequest> requests, List<RowError> errors) {

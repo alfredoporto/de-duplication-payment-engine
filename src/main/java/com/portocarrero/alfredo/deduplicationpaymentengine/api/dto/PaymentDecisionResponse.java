@@ -31,4 +31,17 @@ public record PaymentDecisionResponse(
             attempt.originalSeenAt(),
             record.expiresAt());
    }
+
+   public PaymentDecisionResponse withStatus(PaymentStatus newStatus) {
+      return new PaymentDecisionResponse(
+            requestId,
+            originalRequestId,
+            fingerprint,
+            decision,
+            reason,
+            newStatus,
+            attemptedAt,
+            originalSeenAt,
+            expiresAt);
+   }
 }

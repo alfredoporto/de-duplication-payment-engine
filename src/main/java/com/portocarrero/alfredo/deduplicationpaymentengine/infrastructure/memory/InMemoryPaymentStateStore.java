@@ -11,6 +11,7 @@ import com.portocarrero.alfredo.deduplicationpaymentengine.domain.PaymentFingerp
 import com.portocarrero.alfredo.deduplicationpaymentengine.domain.PaymentStatus;
 import com.portocarrero.alfredo.deduplicationpaymentengine.state.PaymentAttempt;
 import com.portocarrero.alfredo.deduplicationpaymentengine.state.PaymentRecord;
+import com.portocarrero.alfredo.deduplicationpaymentengine.state.PaymentReservation;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -43,36 +44,37 @@ public class InMemoryPaymentStateStore implements PaymentStateStore {
     * the processor outcome is unknown.
     */
    @Override
-   public PaymentDecisionResponse evaluate(PaymentRequest request, PaymentStatus processedStatus, Instant now) {
+   public PaymentReservation reserve(PaymentRequest request, Instant now) {
       var fingerprint = PaymentFingerprint.from(request);
 
       while (true) {
          var existing = records.get(fingerprint);
          if (existing == null) {
-            var record = newRecord(fingerprint, request, processedStatus, now);
+            var record = newRecord(fingerprint, request, PaymentStatus.PENDING, now);
             if (records.putIfAbsent(fingerprint, record) == null) {
-               return recordDecision(request, record, DeduplicationDecision.ALLOWED, DuplicateReason.ORIGINAL_PAYMENT, now);
+               return reservation(request, record, DeduplicationDecision.ALLOWED, DuplicateReason.ORIGINAL_PAYMENT, now, true);
             }
             continue;
          }
 
          if (existing.isExpired(now) || isOutsideDuplicateWindow(existing, now)) {
-            var record = newRecord(fingerprint, request, processedStatus, now);
+            var record = newRecord(fingerprint, request, PaymentStatus.PENDING, now);
             if (records.replace(fingerprint, existing, record)) {
-               return recordDecision(request, record, DeduplicationDecision.ALLOWED, DuplicateReason.EXPIRED_OR_NEW, now);
+               return reservation(request, record, DeduplicationDecision.ALLOWED, DuplicateReason.EXPIRED_OR_NEW, now, true);
             }
             continue;
          }
 
          if (existing.status() == PaymentStatus.FAILED) {
-            var record = newRecord(fingerprint, request, processedStatus, now);
+            var record = newRecord(fingerprint, request, PaymentStatus.PENDING, now);
             if (records.replace(fingerprint, existing, record)) {
-               return recordDecision(
+               return reservation(
                   request,
                   record,
                   DeduplicationDecision.ALLOWED_RETRY,
                   DuplicateReason.ORIGINAL_FAILED_RETRY_ALLOWED,
-                  now);
+                  now,
+                  true);
             }
             continue;
          }
@@ -83,8 +85,24 @@ public class InMemoryPaymentStateStore implements PaymentStateStore {
             case TIMED_OUT -> DuplicateReason.ORIGINAL_TIMED_OUT_UNCERTAIN;
             case FAILED -> DuplicateReason.ORIGINAL_FAILED_RETRY_ALLOWED;
          };
-         return recordDecision(request, existing, DeduplicationDecision.BLOCKED_DUPLICATE, reason, now);
+         return reservation(request, existing, DeduplicationDecision.BLOCKED_DUPLICATE, reason, now, false);
       }
+   }
+
+   @Override
+   public PaymentDecisionResponse complete(PaymentReservation reservation, PaymentStatus processedStatus, Instant now) {
+      if (!reservation.shouldProcess()) {
+         return reservation.response();
+      }
+      var reserved = reservation.record();
+      var completed = new PaymentRecord(
+            reserved.fingerprint(),
+            reserved.originalRequest(),
+            processedStatus,
+            reserved.firstSeenAt(),
+            reserved.expiresAt());
+      records.replace(reserved.fingerprint(), reserved, completed);
+      return reservation.response().withStatus(processedStatus);
    }
 
    @Override
@@ -120,17 +138,18 @@ public class InMemoryPaymentStateStore implements PaymentStateStore {
       return expired.size();
    }
 
-   private PaymentDecisionResponse recordDecision(
+   private PaymentReservation reservation(
          PaymentRequest request,
          PaymentRecord record,
          DeduplicationDecision decision,
          DuplicateReason reason,
-         Instant now
+         Instant now,
+         boolean shouldProcess
    ) {
       var attempt = newAttempt(request, record, decision, reason, now);
       appendAttempt(attempt);
       updateMetrics(request, attempt);
-      return PaymentDecisionResponse.from(attempt, record);
+      return new PaymentReservation(PaymentDecisionResponse.from(attempt, record), record, shouldProcess);
    }
 
    private boolean isOutsideDuplicateWindow(PaymentRecord record, Instant now) {
