@@ -73,6 +73,8 @@ curl -s -X POST http://localhost:8080/api/payments/import \
   -F 'file=@src/test/resources/datasets/payments-demo.csv'
 ```
 
+CSV ingestion is intentionally dependency-free for this challenge. It accepts simple comma-delimited rows with no quoted commas or escaped quotes. Files are bounded by configurable row, column, and line-length limits; malformed rows are isolated in the response `errors` array when possible.
+
 Metrics:
 
 ```bash
@@ -111,6 +113,8 @@ For horizontal scaling, local memory is not enough because each instance would s
 - Legitimate same-customer, same-amount purchases with different order ids.
 - Same amount across different customers and same customer with different amounts.
 - Credit card, e-wallet, bank transfer, and cash voucher methods across THB, USD, SGD, and VND.
+
+The parser is deliberately simple: it validates rows with the same Bean Validation rules as JSON input, but it does not attempt full RFC 4180 compatibility. For production, replace `CsvPaymentRequestParser` with a hardened CSV library or an upstream batch ingestion service.
 
 ## Complexity
 
