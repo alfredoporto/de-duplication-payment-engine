@@ -10,11 +10,17 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+   private final Clock clock;
+
+   public ApiExceptionHandler(Clock clock) {
+      this.clock = clock;
+   }
+
    @ExceptionHandler(MethodArgumentNotValidException.class)
    ResponseEntity<ErrorResponse> validationError(MethodArgumentNotValidException ex) {
       var details = ex.getBindingResult().getFieldErrors().stream()
@@ -45,7 +51,7 @@ public class ApiExceptionHandler {
 
    private ResponseEntity<ErrorResponse> error(HttpStatus status, String error, List<String> details) {
       return ResponseEntity.status(status)
-            .body(new ErrorResponse(Instant.now(), status.value(), error, details));
+            .body(new ErrorResponse(clock.instant(), status.value(), error, details));
    }
 
    private String safeMessage(RuntimeException ex) {
