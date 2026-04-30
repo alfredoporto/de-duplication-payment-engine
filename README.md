@@ -90,6 +90,17 @@ Status handling is explicit. `PENDING` duplicates return payment-in-progress. `S
 
 This is a single-node challenge implementation. Production load across multiple application instances requires moving `PaymentStateStore` to shared atomic state, for example Redis `SET NX PX`, a database unique key plus TTL cleanup, or a dedicated idempotency service. `PaymentProcessorClient` is the PSP boundary where timeouts, retries, and a real circuit breaker such as Resilience4j should wrap outbound processor calls. Security in this version focuses on OWASP-aligned input validation, multipart limits, sanitized error responses, and avoiding sensitive payload logging; authentication is left as a TODO for an API gateway or Spring Security filter.
 
+## Production Backpressure And Shared State
+
+This API intentionally keeps backpressure outside the challenge implementation. The service has bounded payload size and bounded in-memory attempt history, but it does not implement application-level rate limiting or servlet-thread admission control. In production, ingress pressure should be handled before requests reach the deduplication engine:
+
+- API gateway or load balancer: enforce per-merchant and per-customer rate limits, request body limits, retry budgets, and fail-fast `429 Too Many Requests` responses.
+- Gateway queue/backlog policy: prefer bounded queues and short timeouts over unbounded buffering; payment retries should fail quickly and let the client retry with the same fingerprint.
+- Tomcat/server limits: configure max worker threads, max connections, and accept queue size per environment, then observe saturation through metrics.
+- Circuit breaker boundary: wrap the real PSP adapter behind `PaymentProcessorClient` with timeouts, bulkheads, and circuit breakers so PSP slowness does not consume all request workers.
+
+For horizontal scaling, local memory is not enough because each instance would see only its own duplicate history. Redis is the preferred drop-in replacement for the hot deduplication path: use atomic `SET key value NX PX <ttl>` for first-writer-wins registration, store the canonical response by fingerprint, and rely on Redis TTL for automatic expiry. A relational database can also work by enforcing a unique fingerprint key plus expiry metadata, but it will usually have higher write latency and needs cleanup/indexing strategy. The current `PaymentStateStore` port exists so Redis or DB-backed implementations can replace `InMemoryPaymentStateStore` without changing controllers or domain models.
+
 ## Dataset
 
 `src/test/resources/datasets/payments-demo.csv` contains 500 records over a two-hour window:
