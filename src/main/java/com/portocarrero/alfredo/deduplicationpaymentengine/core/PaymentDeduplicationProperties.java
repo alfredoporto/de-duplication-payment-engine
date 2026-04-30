@@ -1,0 +1,46 @@
+package com.portocarrero.alfredo.deduplicationpaymentengine.core;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import java.time.Duration;
+
+@ConfigurationProperties(prefix = "deduplication.payment")
+public record PaymentDeduplicationProperties(
+      Duration duplicateWindow,
+      Duration recordTtl,
+      Duration cleanupInterval,
+      int maxAttemptHistory,
+      Processor processor
+) {
+   public PaymentDeduplicationProperties {
+      if (duplicateWindow == null) {
+         duplicateWindow = Duration.ofMinutes(5);
+      }
+      if (recordTtl == null) {
+         recordTtl = Duration.ofMinutes(10);
+      }
+      if (cleanupInterval == null) {
+         cleanupInterval = Duration.ofMinutes(1);
+      }
+      if (maxAttemptHistory <= 0) {
+         maxAttemptHistory = 10_000;
+      }
+      if (processor == null) {
+         processor = new Processor(Duration.ofSeconds(2), 20, Duration.ofSeconds(30));
+      }
+   }
+
+   public record Processor(Duration timeout, int circuitBreakerFailureThreshold, Duration circuitBreakerOpenInterval) {
+      public Processor {
+         if (timeout == null) {
+            timeout = Duration.ofSeconds(2);
+         }
+         if (circuitBreakerFailureThreshold <= 0) {
+            circuitBreakerFailureThreshold = 20;
+         }
+         if (circuitBreakerOpenInterval == null) {
+            circuitBreakerOpenInterval = Duration.ofSeconds(30);
+         }
+      }
+   }
+}
