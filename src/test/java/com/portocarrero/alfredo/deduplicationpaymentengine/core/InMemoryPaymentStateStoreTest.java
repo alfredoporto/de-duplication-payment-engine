@@ -3,6 +3,7 @@ package com.portocarrero.alfredo.deduplicationpaymentengine.core;
 import com.portocarrero.alfredo.deduplicationpaymentengine.api.dto.PaymentRequest;
 import com.portocarrero.alfredo.deduplicationpaymentengine.config.PaymentDeduplicationProperties;
 import com.portocarrero.alfredo.deduplicationpaymentengine.domain.DeduplicationDecision;
+import com.portocarrero.alfredo.deduplicationpaymentengine.domain.DuplicateReason;
 import com.portocarrero.alfredo.deduplicationpaymentengine.domain.PaymentMethod;
 import com.portocarrero.alfredo.deduplicationpaymentengine.domain.PaymentStatus;
 import com.portocarrero.alfredo.deduplicationpaymentengine.infrastructure.memory.InMemoryPaymentStateStore;
@@ -75,6 +76,19 @@ class InMemoryPaymentStateStoreTest {
       assertThat(retry.decision()).isEqualTo(DeduplicationDecision.BLOCKED_DUPLICATE);
       assertThat(retry.status()).isEqualTo(PaymentStatus.TIMED_OUT);
       assertThat(retry.originalRequestId()).isEqualTo("req-1");
+   }
+
+   @Test
+   void duplicateIsBlockedWhileOriginalReservationIsPending() {
+      var original = stateStore.reserve(request("req-1", "order-1", PaymentStatus.SUCCEEDED), BASE_TIME);
+      var duplicate = stateStore.reserve(request("req-2", "order-1", PaymentStatus.SUCCEEDED), BASE_TIME.plusSeconds(1));
+
+      assertThat(original.shouldProcess()).isTrue();
+      assertThat(original.response().status()).isEqualTo(PaymentStatus.PENDING);
+      assertThat(duplicate.shouldProcess()).isFalse();
+      assertThat(duplicate.response().decision()).isEqualTo(DeduplicationDecision.BLOCKED_DUPLICATE);
+      assertThat(duplicate.response().reason()).isEqualTo(DuplicateReason.PAYMENT_IN_PROGRESS);
+      assertThat(duplicate.response().originalRequestId()).isEqualTo("req-1");
    }
 
    @Test
