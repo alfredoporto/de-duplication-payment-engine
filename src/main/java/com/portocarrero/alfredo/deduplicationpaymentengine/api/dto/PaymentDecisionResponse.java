@@ -1,4 +1,10 @@
-package com.portocarrero.alfredo.deduplicationpaymentengine.model;
+package com.portocarrero.alfredo.deduplicationpaymentengine.api.dto;
+
+import com.portocarrero.alfredo.deduplicationpaymentengine.domain.DeduplicationDecision;
+import com.portocarrero.alfredo.deduplicationpaymentengine.domain.DuplicateReason;
+import com.portocarrero.alfredo.deduplicationpaymentengine.domain.PaymentStatus;
+import com.portocarrero.alfredo.deduplicationpaymentengine.state.PaymentAttempt;
+import com.portocarrero.alfredo.deduplicationpaymentengine.state.PaymentRecord;
 
 import java.time.Instant;
 

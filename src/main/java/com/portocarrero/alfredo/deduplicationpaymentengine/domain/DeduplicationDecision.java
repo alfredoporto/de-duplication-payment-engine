@@ -1,4 +1,4 @@
-package com.portocarrero.alfredo.deduplicationpaymentengine.model;
+package com.portocarrero.alfredo.deduplicationpaymentengine.domain;
 
 public enum DeduplicationDecision {
    ALLOWED,

@@ -1,6 +1,6 @@
 package com.portocarrero.alfredo.deduplicationpaymentengine;
 
-import com.portocarrero.alfredo.deduplicationpaymentengine.core.PaymentDeduplicationProperties;
+import com.portocarrero.alfredo.deduplicationpaymentengine.config.PaymentDeduplicationProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

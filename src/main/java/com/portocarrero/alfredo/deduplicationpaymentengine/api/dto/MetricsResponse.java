@@ -1,4 +1,4 @@
-package com.portocarrero.alfredo.deduplicationpaymentengine.model;
+package com.portocarrero.alfredo.deduplicationpaymentengine.api.dto;
 
 import java.math.BigDecimal;
 

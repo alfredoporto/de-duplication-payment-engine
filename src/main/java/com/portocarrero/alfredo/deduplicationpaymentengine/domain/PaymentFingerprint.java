@@ -1,4 +1,6 @@
-package com.portocarrero.alfredo.deduplicationpaymentengine.model;
+package com.portocarrero.alfredo.deduplicationpaymentengine.domain;
+
+import com.portocarrero.alfredo.deduplicationpaymentengine.api.dto.PaymentRequest;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;

@@ -1,4 +1,4 @@
-package com.portocarrero.alfredo.deduplicationpaymentengine.core;
+package com.portocarrero.alfredo.deduplicationpaymentengine.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

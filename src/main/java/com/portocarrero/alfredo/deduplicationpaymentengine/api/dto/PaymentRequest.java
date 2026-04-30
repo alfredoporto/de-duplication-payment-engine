@@ -1,5 +1,7 @@
-package com.portocarrero.alfredo.deduplicationpaymentengine.model;
+package com.portocarrero.alfredo.deduplicationpaymentengine.api.dto;
 
+import com.portocarrero.alfredo.deduplicationpaymentengine.domain.PaymentMethod;
+import com.portocarrero.alfredo.deduplicationpaymentengine.domain.PaymentStatus;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
